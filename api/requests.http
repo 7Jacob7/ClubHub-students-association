@@ -1,0 +1,112 @@
+@baseUrl = http://localhost:4000/api/v1
+@accessToken = paste-access-token-here
+@clubId = paste-club-id-here
+@membershipId = paste-membership-id-here
+@pollId = paste-poll-id-here
+@dueId = paste-due-id-here
+@memberId = paste-member-id-here
+
+### Health
+GET {{baseUrl}}/health
+
+### Register a student
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Student Example",
+  "email": "student@example.test",
+  "password": "replace-with-a-long-password"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@example.test",
+  "password": "replace-with-a-long-password"
+}
+
+### Search directory
+GET {{baseUrl}}/clubs?page=1&limit=20&search=robotics&category=Technology&sort=name
+
+### Create club (creator becomes president)
+POST {{baseUrl}}/clubs
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Robotics Club",
+  "description": "A student club for campus robotics.",
+  "category": "Technology",
+  "isPrivate": true
+}
+
+### Request membership
+POST {{baseUrl}}/clubs/{{clubId}}/memberships
+Authorization: Bearer {{accessToken}}
+
+### List pending membership requests (officers only)
+GET {{baseUrl}}/clubs/{{clubId}}/memberships?page=1&limit=20&status=pending
+Authorization: Bearer {{accessToken}}
+
+### Approve a member
+PATCH {{baseUrl}}/clubs/{{clubId}}/memberships/{{membershipId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "status": "approved",
+  "role": "member"
+}
+
+### Publish a private announcement
+POST {{baseUrl}}/clubs/{{clubId}}/announcements
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "title": "Weekly meeting",
+  "body": "We meet on Friday at 16:00."
+}
+
+### Create a poll
+POST {{baseUrl}}/clubs/{{clubId}}/polls
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "question": "Which project should we build?",
+  "options": ["Robot", "Drone"],
+  "closesAt": "2030-06-30T16:00:00.000Z"
+}
+
+### Vote once
+POST {{baseUrl}}/clubs/{{clubId}}/polls/{{pollId}}/votes
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "optionIndex": 0
+}
+
+### Create a dues ledger
+POST {{baseUrl}}/clubs/{{clubId}}/dues
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "title": "Annual membership",
+  "amountCents": 2500,
+  "dueDate": "2030-06-30T16:00:00.000Z"
+}
+
+### Record a member payment
+PATCH {{baseUrl}}/clubs/{{clubId}}/dues/{{dueId}}/payments/{{memberId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "status": "paid"
+}
