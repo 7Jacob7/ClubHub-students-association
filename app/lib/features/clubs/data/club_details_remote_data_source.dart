@@ -155,16 +155,11 @@ class ClubDetailsRemoteDataSource implements ClubDetailsRepository {
 
   @override
   Future<void> removeMember(String clubId, String membershipId) async {
-    await client.dio.delete(
-      '/api/v1/clubs/$clubId/memberships/$membershipId',
-    );
+    await client.dio.delete('/api/v1/clubs/$clubId/memberships/$membershipId');
   }
 
   @override
-  Future<void> deleteAnnouncement(
-    String clubId,
-    String announcementId,
-  ) async {
+  Future<void> deleteAnnouncement(String clubId, String announcementId) async {
     await client.dio.delete(
       '/api/v1/clubs/$clubId/announcements/$announcementId',
     );

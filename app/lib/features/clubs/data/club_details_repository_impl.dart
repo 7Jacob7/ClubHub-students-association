@@ -76,8 +76,7 @@ class ClubDetailsRepositoryImpl implements ClubDetailsRepository {
       _map(() => remote.vote(clubId, pollId, optionIndex));
 
   @override
-  Future<void> leaveClub(String clubId) =>
-      _map(() => remote.leaveClub(clubId));
+  Future<void> leaveClub(String clubId) => _map(() => remote.leaveClub(clubId));
 
   @override
   Future<void> removeMember(String clubId, String membershipId) =>
