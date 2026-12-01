@@ -29,3 +29,12 @@ export const update = asyncRoute(async (req, res) => {
   const membership = await service.updateMembership(req.params.clubId as string, req.params.membershipId as string, parsed.data.status, parsed.data.role);
   res.json({ data: membership });
 });
+
+export const leave = asyncRoute(async (req, res) => {
+  const user = (req as AuthRequest).user!;
+  res.json({ data: await service.leaveClub(req.params.clubId as string, user.id) });
+});
+
+export const remove = asyncRoute(async (req, res) => {
+  res.json({ data: await service.removeMember(req.params.clubId as string, req.params.membershipId as string) });
+});

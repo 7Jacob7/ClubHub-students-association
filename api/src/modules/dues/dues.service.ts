@@ -30,6 +30,10 @@ export async function listDues(
   limit: number,
   status?: "pending" | "paid" | "late",
 ) {
+  if (!(await Club.exists({ _id: clubId }))) throw fail(404, "Club not found");
+  if (!(await Membership.exists({ clubId, userId, status: "approved" }))) {
+    throw fail(403, "Approved club membership required to view dues");
+  }
   const now = new Date();
   const filter: Record<string, unknown> = { clubId };
   if (status) {
@@ -73,4 +77,10 @@ export async function updatePayment(clubId: string, dueId: string, userId: strin
   );
   if (!due) throw fail(404, "Due record or member payment not found");
   return due;
+}
+
+export async function deleteDue(clubId: string, dueId: string) {
+  const due = await Due.findOneAndDelete({ _id: dueId, clubId });
+  if (!due) throw fail(404, "Due not found");
+  return { clubId, dueId };
 }

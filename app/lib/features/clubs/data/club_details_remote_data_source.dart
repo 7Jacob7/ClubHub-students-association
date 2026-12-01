@@ -147,4 +147,36 @@ class ClubDetailsRemoteDataSource implements ClubDetailsRepository {
       data: {'optionIndex': optionIndex},
     );
   }
+
+  @override
+  Future<void> leaveClub(String clubId) async {
+    await client.dio.delete('/api/v1/clubs/$clubId/memberships/me');
+  }
+
+  @override
+  Future<void> removeMember(String clubId, String membershipId) async {
+    await client.dio.delete(
+      '/api/v1/clubs/$clubId/memberships/$membershipId',
+    );
+  }
+
+  @override
+  Future<void> deleteAnnouncement(
+    String clubId,
+    String announcementId,
+  ) async {
+    await client.dio.delete(
+      '/api/v1/clubs/$clubId/announcements/$announcementId',
+    );
+  }
+
+  @override
+  Future<void> deletePoll(String clubId, String pollId) async {
+    await client.dio.delete('/api/v1/clubs/$clubId/polls/$pollId');
+  }
+
+  @override
+  Future<void> deleteDue(String clubId, String dueId) async {
+    await client.dio.delete('/api/v1/clubs/$clubId/dues/$dueId');
+  }
 }

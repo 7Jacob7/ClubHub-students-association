@@ -27,8 +27,22 @@ export async function updateMembership(clubId: string, membershipId: string, sta
   const membership = await Membership.findOne({ _id: membershipId, clubId });
   if (!membership) throw fail(404, "Membership not found");
   if (membership.role === "president") throw fail(409, "The club president role cannot be changed here");
+  if (status === "approved" && membership.status === "pending" && role === "treasurer") {
+    throw fail(409, "Approve the membership before assigning the treasurer role");
+  }
+  if (status === "approved" && role === "treasurer" && membership.role !== "treasurer") {
+    const treasurerCount = await Membership.countDocuments({
+      clubId,
+      status: "approved",
+      role: "treasurer",
+    });
+    if (treasurerCount >= 2) {
+      throw fail(409, "A club can have at most two treasurers");
+    }
+  }
   membership.status = status;
   if (role && status === "approved") membership.role = role;
+  if (status === "rejected") membership.role = "member";
   await membership.save();
   if (status === "approved") {
     await Due.updateMany(
@@ -36,5 +50,30 @@ export async function updateMembership(clubId: string, membershipId: string, sta
       { $push: { payments: { userId: membership.userId, status: "pending" } } },
     );
   }
+  await membership.populate({ path: "userId", model: User, select: "name email" });
   return membership;
+}
+
+export async function leaveClub(clubId: string, userId: string) {
+  const membership = await Membership.findOne({ clubId, userId });
+  if (!membership) throw fail(404, "Membership not found");
+  if (membership.role === "president") throw fail(409, "The club president cannot leave the club");
+  await Due.updateMany(
+    { clubId },
+    { $pull: { payments: { userId: membership.userId } } },
+  );
+  await membership.deleteOne();
+  return { clubId };
+}
+
+export async function removeMember(clubId: string, membershipId: string) {
+  const membership = await Membership.findOne({ _id: membershipId, clubId });
+  if (!membership) throw fail(404, "Membership not found");
+  if (membership.role === "president") throw fail(409, "The club president cannot be removed");
+  await Due.updateMany(
+    { clubId },
+    { $pull: { payments: { userId: membership.userId } } },
+  );
+  await membership.deleteOne();
+  return { clubId };
 }

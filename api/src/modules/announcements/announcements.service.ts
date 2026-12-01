@@ -2,12 +2,10 @@ import { Announcement, Club, Membership } from "../../models";
 import { fail } from "../../http";
 import { pagination } from "../pagination";
 
-export async function listAnnouncements(clubId: string, userId: string, isAdmin: boolean, page: number, limit: number) {
-  const club = await Club.findById(clubId).select("isPrivate");
-  if (!club) throw fail(404, "Club not found");
-  if (club.isPrivate && !isAdmin) {
-    const membership = await Membership.findOne({ clubId, userId, status: "approved" });
-    if (!membership) throw fail(403, "Announcements are only available to club members");
+export async function listAnnouncements(clubId: string, userId: string, page: number, limit: number) {
+  if (!(await Club.exists({ _id: clubId }))) throw fail(404, "Club not found");
+  if (!(await Membership.exists({ clubId, userId, status: "approved" }))) {
+    throw fail(403, "Approved club membership required to view announcements");
   }
   const [data, total] = await Promise.all([
     Announcement.find({ clubId }).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
@@ -19,4 +17,10 @@ export async function listAnnouncements(clubId: string, userId: string, isAdmin:
 export async function createAnnouncement(clubId: string, authorId: string, title: string, body: string) {
   if (!(await Club.exists({ _id: clubId }))) throw fail(404, "Club not found");
   return Announcement.create({ clubId, authorId, title, body });
+}
+
+export async function deleteAnnouncement(clubId: string, announcementId: string) {
+  const announcement = await Announcement.findOneAndDelete({ _id: announcementId, clubId });
+  if (!announcement) throw fail(404, "Announcement not found");
+  return { clubId, announcementId };
 }

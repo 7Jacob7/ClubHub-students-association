@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/app_router.dart';
+import 'core/app_theme.dart';
 import 'core/dependency_injection.dart';
 import 'features/auth/presentation/auth_cubit.dart';
 
@@ -30,10 +31,7 @@ class ClubHubApp extends StatelessWidget {
       child: MaterialApp.router(
         title: 'ClubHub',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorSchemeSeed: const Color(0xFF2457C5),
-        ),
+        theme: AppTheme.light,
         routerConfig: appRouter.router,
       ),
     );

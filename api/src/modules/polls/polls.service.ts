@@ -3,6 +3,10 @@ import { fail } from "../../http";
 import { pagination } from "../pagination";
 
 export async function listPolls(clubId: string, userId: string, page: number, limit: number) {
+  if (!(await Club.exists({ _id: clubId }))) throw fail(404, "Club not found");
+  if (!(await Membership.exists({ clubId, userId, status: "approved" }))) {
+    throw fail(403, "Approved club membership required to view polls");
+  }
   const [polls, total] = await Promise.all([
     Poll.find({ clubId }).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Poll.countDocuments({ clubId }),
@@ -48,4 +52,11 @@ export async function castVote(clubId: string, pollId: string, userId: string, o
   }
   const votes = await PollVote.countDocuments({ pollId, optionIndex });
   return { pollId, optionIndex, votes };
+}
+
+export async function deletePoll(clubId: string, pollId: string) {
+  const poll = await Poll.findOneAndDelete({ _id: pollId, clubId });
+  if (!poll) throw fail(404, "Poll not found");
+  await PollVote.deleteMany({ pollId });
+  return { clubId, pollId };
 }

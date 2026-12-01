@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://clubhub-api-5mi4.onrender.com/api/v1/:path*"
+    }
+  ]
+}

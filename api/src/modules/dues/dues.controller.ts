@@ -43,3 +43,7 @@ export const updatePayment = asyncRoute(async (req, res) => {
     ),
   });
 });
+
+export const remove = asyncRoute(async (req, res) => {
+  res.json({ data: await service.deleteDue(req.params.clubId as string, req.params.dueId as string) });
+});

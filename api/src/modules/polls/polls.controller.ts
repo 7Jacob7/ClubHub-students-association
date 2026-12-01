@@ -31,3 +31,7 @@ export const vote = asyncRoute(async (req, res) => {
   const result = await service.castVote(req.params.clubId as string, req.params.pollId as string, user.id, parsed.data.optionIndex);
   res.status(201).json({ data: result });
 });
+
+export const remove = asyncRoute(async (req, res) => {
+  res.json({ data: await service.deletePoll(req.params.clubId as string, req.params.pollId as string) });
+});

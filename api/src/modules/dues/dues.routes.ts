@@ -11,5 +11,8 @@ router.post("/", authenticate, clubPath, requireClubRole(["president", "treasure
 router.patch("/:dueId/payments/:userId", authenticate,
   validateParams(z.object({ clubId: objectIdSchema, dueId: objectIdSchema, userId: objectIdSchema })),
   requireClubRole(["president", "treasurer"]), controller.updatePayment);
+router.delete("/:dueId", authenticate,
+  validateParams(z.object({ clubId: objectIdSchema, dueId: objectIdSchema })),
+  requireClubRole(["president"], false), controller.remove);
 
 export default router;

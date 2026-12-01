@@ -10,9 +10,20 @@ const app = express();
 if (config.trustedProxies.length > 0) app.set("trust proxy", config.trustedProxies);
 app.use(helmet());
 app.use(cors({
-  origin: config.corsOrigin
-    ? config.corsOrigin.split(",").map(origin => origin.trim())
-    : config.nodeEnv === "development",
+  origin: (origin, callback) => {
+    const allowedOrigins = new Set([
+      "https://clubhub-mocha-chi.vercel.app",
+      "https://web-rose-six-qseen3wojz.vercel.app",
+      ...(config.corsOrigin
+        ? config.corsOrigin.split(",").map(value => value.trim())
+        : []),
+    ]);
+    if (!origin || allowedOrigins.has(origin)) {
+      callback(null, true);
+      return;
+    }
+    callback(null, false);
+  },
 }));
 app.use(express.json({ limit: "64kb" }));
 

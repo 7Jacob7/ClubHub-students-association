@@ -1,13 +1,13 @@
 :root {
   color-scheme: light;
-  --ink: #1d302d;
-  --muted: #64736e;
-  --green: #245c4b;
-  --green-dark: #183f35;
-  --lime: #c8ef91;
-  --paper: #f6f8f5;
-  --white: #fff;
-  --line: #e3e9e3;
+  --ink: #1b2e29;
+  --muted: #68766f;
+  --green: #2f6b57;
+  --green-dark: #173f35;
+  --lime: #dce9a8;
+  --paper: #f5f2ed;
+  --white: #f5f2ed;
+  --line: #dedad1;
   font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -416,7 +416,7 @@ h1 span,
 
 .benefit-strip {
   border-block: 1px solid var(--line);
-  background: #fff;
+  background: var(--white);
 }
 
 .benefit-items {
@@ -473,7 +473,7 @@ h1 span,
   padding: 26px;
   border: 1px solid #e8ede7;
   border-radius: 14px;
-  background: #fff;
+  background: var(--white);
 }
 
 .feature-icon {
@@ -635,7 +635,7 @@ h1 span,
 
 .site-footer {
   border-top: 1px solid var(--line);
-  background: #fff;
+  background: var(--white);
 }
 
 .footer-content {

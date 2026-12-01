@@ -1,12 +1,12 @@
 # ClubHub final report - working draft
 
 **Course:** Advanced Mobile Development, T19<br>
-**Team:** [TO BE COMPLETED BY THE TEAM - names and student IDs]<br>
-**Version:** Draft; pending team, deployment and real-device evidence
+**Team:** KINI Jacob (BS00702), KANTAGBA Efraim, BATIONO Betranel, COULIBALY Faez<br>
+**Version:** Draft; deployment and device checks completed, remaining student IDs and defense evidence pending
 
-This report is prepared from the implementation and local verification available in
-the project folder. Replace the marked fields and attach authentic deployment,
-device and contribution evidence before submitting it as a final report.
+This report is prepared from the implementation and verification recorded for the
+project. Complete the marked team fields and attach authentic screenshots,
+demonstration and contribution evidence before final submission.
 
 ## 1. Executive summary
 
@@ -21,10 +21,12 @@ a searchable directory, club-specific membership and roles, announcements, polls
 with one vote per approved member, and dues tracking. Advanced search combines
 MongoDB text search, category filtering, sorting and a debounced Flutter search.
 
-**Release status:** core code and local checks are complete. A production HTTPS API,
-Android release installation on a real phone, seeded demonstration accounts, a
-hosted repository and final defense evidence are still required. This draft does not
-claim those external release gates are complete.
+**Release status:** the Android release APK was installed and launched on a Xiaomi
+Android 16 phone, the repository is hosted on GitHub, and the web app is deployed
+on Vercel. The Vercel build was verified to use the deployed Render API; CORS,
+health and the public club-directory request returned successful responses on
+2026-11-29. Synthetic demo accounts and role workflows are now seeded; a tagged
+release, full feature-rehearsal evidence and final defense materials remain pending.
 
 ## 2. Problem, goals and scope
 
@@ -50,14 +52,14 @@ web build are supplementary and do not replace the required Android application.
 
 | Requirement | Implemented behavior | Evidence / remaining gate |
 |---|---|---|
-| Club directory | Search, category filter, sort and pagination | API and Flutter implementation; deploy before external demo |
-| Account lifecycle | Register, login, refresh rotation and logout | API integration tests; demo credentials still to be seeded |
+| Club directory | Search, category filter, sort and pagination | API and Flutter implementation; production web deployment verified |
+| Account lifecycle | Register, login, refresh rotation and logout | API integration tests; synthetic demo accounts seeded |
 | Membership lifecycle | Request, approve/reject, assign club role | API validates membership and club scope |
 | Club announcements | Read and publish with private-club membership checks | API role and membership guards |
 | Polls | Create, list, close by time and vote once | Unique database index and API tests |
 | Dues | Create dues and track member payments | Member-scoped reads and officer ledger |
 | Mobile architecture | Feature-oriented Flutter app using BLoC/Cubit | Static analysis and Flutter tests |
-| Production release | HTTPS API, APK/AAB, device rehearsal and version tag | Not complete; see Section 10 |
+| Production release | HTTPS API, APK/AAB, device rehearsal and version tag | API, APK installation, Vercel CORS and seeded roles verified; tag, video and full device rehearsal remain |
 
 The full prioritized stories and detailed API permission matrix are maintained in
 the accompanying design document.
@@ -83,8 +85,8 @@ enforce business rules; Mongoose models define persistence and database indexes.
 The server is the authority for access checks. Hiding an action in the client is
 not considered authorization.
 
-**Add before submission:** [A real architecture screenshot/diagram from the final
-deployment and a screenshot of the running mobile app.]
+**Add before submission:** [A screenshot of the deployed app and final architecture
+diagram, if the team has updated one.]
 
 ## 5. Data design and API
 
@@ -106,8 +108,9 @@ authorization verifies that the actor's approved membership and role belong to
 the club in the route. Members see their own dues payment; officers see their
 club's ledger.
 
-**Add before submission:** [Production API URL and final endpoint table, once
-deployed.]
+The deployed API base URL is `https://clubhub-api-5mi4.onrender.com`; its
+`/api/v1/health` endpoint returned `{"status":"ok"}` and its public club directory
+returned HTTP 200 on 2026-11-29. Attach the endpoint table from the README.
 
 ## 6. Mobile experience and state management
 
@@ -170,9 +173,11 @@ An earlier proxy trust configuration could have allowed a client to spoof
 headers by default and supports an explicit trusted-proxy allowlist. A regression
 test covers the default behavior.
 
-**Production controls still required:** HTTPS termination, secret-manager values,
-restrictive CORS origins, database network access controls, backups and monitoring.
-No production endpoint or secrets are included in this draft.
+**Production controls to confirm before public use:** verify that `CORS_ORIGIN`
+contains only the deployed Vercel origin and any required development origins;
+confirm the Atlas IP access list is restricted to Render's documented outbound
+addresses; review backup and monitoring settings. Production secrets must remain
+in the hosting provider's secret manager and must never be copied into this report.
 
 ## 9. Verification and test results
 
@@ -189,61 +194,89 @@ The local validation run recorded for this project completed:
 | Dependencies | `npm audit` | 0 known vulnerabilities reported at that run |
 | Desktop | Windows release build | Passed |
 | Web | Flutter web build and local HTTP smoke checks | Passed |
-| Android | Release compilation using a test-only invalid API URL | Passed; the nonfunctional APK was removed after validating the packaged manifest |
+| Android | Release APK built with the deployed HTTPS API URL | Passed; installed and launched on the connected Xiaomi Android 16 phone |
+| Production API | `GET /api/v1/health`, `GET /api/v1/clubs` | HTTP 200 on 2026-11-29; seeded demo club is discoverable in the production directory |
+| Vercel web | Landing page and Flutter `/app/#/register` | Loaded; production JavaScript bundle contains the Render API URL |
+| Production CORS | OPTIONS preflight and public directory request from Vercel origin | OPTIONS 204 and directory 200; `Access-Control-Allow-Origin` matched the Vercel origin |
+| Production demo flow | Registration/login, club creation, memberships, announcements, poll/vote, dues | Passed with synthetic president, treasurer and member accounts; seed refresh tokens revoked |
 
-Live local smoke checks returned HTTP 200 for the landing page, Flutter web bundle,
-API health and club directory. Invalid registration returned the expected
-validation error, and browser-to-API CORS behavior was checked. These are local
-verification results, not proof of production deployment or real-device operation.
+Earlier local smoke checks returned HTTP 200 for the landing page, Flutter web
+bundle, API health and club directory. Invalid registration returned the expected
+validation error, and local browser-to-API CORS behavior was checked. The deployed
+Vercel site is `https://clubhub-mocha-chi.vercel.app`; its production app shell
+loaded and its API bundle/CORS configuration were verified. Initial API requests
+on 2026-11-29 returned HTTP 503, then subsequent requests returned HTTP 200; check
+the free service's availability again during the final rehearsal.
 
 **Attach before submission:** [CI run link, test output, screenshots and a real
 device test checklist completed by the team.]
 
 ## 10. Release, demonstration and known limitations
 
-The project book requires an HTTPS API deployment, an Android release artifact
-installed and tested on a real phone, demonstration data/accounts, a versioned
-release, a hosted collaborative repository and final defense materials.
+The project book requires a deployed API, an Android release installed and
+demonstrated on a real phone, seeded demo data/accounts, a tagged release,
+a hosted repository and final defense materials.
 
-At the time this draft was prepared:
+Verified or reported release state:
 
-- The API and database have not been deployed to a public HTTPS host.
-- No production Android APK/AAB is available; final packaging requires the
-  deployed HTTPS API URL.
-- Android SDK licenses are now accepted and `flutter doctor -v` reports no
-  toolchain issues. Release compilation passed, but the test-only APK was
-  discarded because it used a deliberately invalid API URL; a production build
-  still requires the deployed HTTPS API URL.
-- A real Android phone is reported available by the user, but is not connected
-  to this workstation and installation has not yet been performed.
-- Demo users and seeded clubs have not been prepared.
-- A personal GitHub repository has been created and configured as the local
-  `origin`, but it currently has no branches and contains no project code; there is
-  no PR history or issue board yet.
-- The landing page and Flutter web app are local builds; web deployment is an
-  optional bonus and does not replace the mobile deliverable.
-- The local API used temporary signing secrets; restarting it invalidates issued
-  sessions. Production must use persistent unique secrets stored outside source.
+- API: `https://clubhub-api-5mi4.onrender.com`; health and public directory
+  returned HTTP 200 on 2026-11-29, and the directory returned one persisted club.
+  Earlier checks that day returned HTTP 503 before later retries succeeded;
+  rehearse availability again before the defense.
+- Android: Release APK built with that API URL, installed and launched on a
+  Xiaomi 24115RA8EI running Android 16 on 2026-11-28. A complete multi-role
+  feature rehearsal and screenshots have not yet been recorded.
+- APK artifact: `app/build/app/outputs/flutter-apk/app-release.apk`,
+  SHA-256 `667DE82D1067EE69A3D29761296DB598A165533813B3D36A49C5C6E7EC82F0AB`.
+- Repository: project code is pushed to the hosted GitHub repository. The
+  instructor invitation, reviewed pull requests and issue-board evidence must
+  still be confirmed by the team.
+- Web: `https://clubhub-mocha-chi.vercel.app`; landing page and Flutter
+  registration page loaded, the bundle contains the Render API URL, and an API
+  preflight from this origin returned 204 with the matching allowed-origin header.
+- Synthetic demo accounts and a separate demo club were seeded on 2026-11-29.
+  President, treasurer and member permissions were exercised; passwords are
+  demo-only and are not stored in this repository.
+- Demo club: `ClubHub Demo 2026112922124bfedf`. Login email roles: president
+  `clubhub-demo-president-2026112922124bfedf@example.test`, treasurer
+  `clubhub-demo-treasurer-2026112922124bfedf@example.test`, member
+  `clubhub-demo-member-2026112922124bfedf@example.test`. Passwords were shared
+  privately and are intentionally excluded from repository documents.
+- Git tag `v1.0.0`, attached release asset, and a demo video of no more than
+  three minutes are still pending.
+- The final report, slides, screenshots, team roster and individual contribution
+  evidence need completion. Do not include production secrets or real personal
+  credentials.
 
-**Final release fields:** API URL `[PENDING]`; APK/AAB URL `[PENDING]`; release tag
-`v1.0.0` `[PENDING]`; demo accounts `[PENDING]`; demo video `[PENDING]`.
+**Final release fields:** API URL `https://clubhub-api-5mi4.onrender.com`; Vercel
+URL `https://clubhub-mocha-chi.vercel.app`; APK release asset `[PENDING]`; GitHub
+tag/release `v1.0.0` `[PENDING]`; demo credentials `[shared privately; not in
+repository]`; demo video `[PENDING]`.
 
 ## 11. Team contributions and conclusion
 
-The team roster and individual contributions were not present in the project
-folder. Do not submit invented attributions. Complete this table with the actual
-members and link each contribution to reviewed commits or pull requests.
+The team supplied four member names, with only Jacob KINI's student ID available.
+The work split below is a proposed plan for review and rehearsal, not a claim that
+these people already completed those tasks. Confirm actual contributions, add the
+remaining student IDs, and link each person's reviewed PRs/commits before
+submission.
 
-| Member and student ID | API contribution | Flutter contribution | Tests/reviews/evidence |
+| Member and student ID | API contribution (proposed; confirm actual) | Flutter contribution (proposed; confirm actual) | Tests/reviews/evidence |
 |---|---|---|---|
-| [Member 1 - complete] | [Complete] | [Complete] | [PR/commit links] |
-| [Member 2 - complete] | [Complete] | [Complete] | [PR/commit links] |
-| [Member 3 - complete] | [Complete] | [Complete] | [PR/commit links] |
-| [Additional members, if any] | [Complete] | [Complete] | [PR/commit links] |
+| KINI Jacob (BS00702) | Auth, sessions and integration | Auth screens, secure session and release coordination | [Actual tests/PRs; device evidence] |
+| KANTAGBA Efraim ([ID to add]) | Clubs, directory/search and membership authorization | Directory, search and join workflow | [Actual tests/PRs] |
+| BATIONO Betranel ([ID to add]) | Announcements, polls and vote integrity | Announcements, polls and voting UI/state | [Actual tests/PRs] |
+| COULIBALY Faez ([ID to add]) | Dues, payments and data integrity | Member/officer dues workflows | [Actual tests/PRs] |
 
 ClubHub has a working local full-stack implementation with club-scoped permissions,
 documented architecture, automated checks and an advanced search feature. The
-remaining work is chiefly release and defense evidence: deploy securely, build
-and test the Android release on the available physical phone, prepare demo data,
-record real contributions, and complete the report and presentation with authentic
-screenshots and links.
+remaining work is chiefly release and defense evidence: rehearse database-backed
+multi-role flows, publish the tagged APK release, record real contributions, and
+complete the report and presentation with authentic screenshots and links.
+
+## 12. Use of AI tools
+
+AI assistants were used during implementation support, troubleshooting, test and
+deployment guidance, and drafting/editing project documentation. The team must
+review the final code and text, understand the implementation, and accurately
+describe any additional AI use before submission.

@@ -42,10 +42,10 @@ export function authenticate(req: AuthRequest, _res: Response, next: NextFunctio
   }
 }
 
-export function requireClubRole(roles: ClubRole[]) {
+export function requireClubRole(roles: ClubRole[], allowGlobalAdmin = true) {
   return async (req: AuthRequest, _res: Response, next: NextFunction) => {
     if (!req.user) return next(fail(401, "Authentication required"));
-    if (req.user.globalRole === "admin") return next();
+    if (allowGlobalAdmin && req.user.globalRole === "admin") return next();
     const clubId = req.params.clubId;
     if (typeof clubId !== "string") return next(fail(400, "Invalid club identifier"));
     const membership = await Membership.findOne({ clubId, userId: req.user.id, status: "approved" });

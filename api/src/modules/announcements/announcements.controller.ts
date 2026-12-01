@@ -8,7 +8,7 @@ export const list = asyncRoute(async (req, res) => {
   const query = paginationSchema.safeParse(req.query);
   if (!query.success) throw fail(400, "Invalid query parameters");
   const user = (req as AuthRequest).user!;
-  res.json(await service.listAnnouncements(req.params.clubId as string, user.id, user.globalRole === "admin", query.data.page, query.data.limit));
+  res.json(await service.listAnnouncements(req.params.clubId as string, user.id, query.data.page, query.data.limit));
 });
 
 export const create = asyncRoute(async (req, res) => {
@@ -20,4 +20,8 @@ export const create = asyncRoute(async (req, res) => {
   const user = (req as AuthRequest).user!;
   const announcement = await service.createAnnouncement(req.params.clubId as string, user.id, parsed.data.title, parsed.data.body);
   res.status(201).json({ data: announcement });
+});
+
+export const remove = asyncRoute(async (req, res) => {
+  res.json({ data: await service.deleteAnnouncement(req.params.clubId as string, req.params.announcementId as string) });
 });

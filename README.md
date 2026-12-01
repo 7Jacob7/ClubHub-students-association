@@ -9,11 +9,22 @@ ClubHub helps university clubs manage their directory, membership requests, priv
 - `app/` — Flutter mobile application, feature-first Clean Architecture and BLoC
 - `docs/design.md` — editable user stories, data model, permissions, wireframes and architecture
 - `docs/design.pdf` — six-page T19 design document for submission
-- `docs/report.md` / `docs/report.pdf` — report working draft; team and release evidence are pending
-- `docs/slides.md` / `docs/slides.pdf` — defense slides working draft; replace placeholders before presenting
-- `render.yaml` — Render Blueprint for the API; Atlas URI and frontend origin must be configured privately
+- `docs/report.md` / `docs/report.pdf` — report draft; update the PDF after the team and final evidence are added
+- `docs/slides.md` / `docs/slides.pdf` — defense slides draft; update the PDF after rehearsal and team details are added
+- `docs/demo-script.md` — timed recording and screenshot checklist; recording itself is still pending
+- `render.yaml` — Render Blueprint configuration; production secrets remain private in Render
 - `api/requests.http` — ready-to-run REST examples
 - `.github/workflows/ci.yml` — type-checks, tests, formatting and analysis
+
+## Team
+
+The proposed full-stack work split is documented in `docs/design.md`; it is a
+planning aid and must be confirmed against each member's actual contribution.
+
+- KINI Jacob (BS00702)
+- KANTAGBA Efraim (student ID to add)
+- BATIONO Betranel (student ID to add)
+- COULIBALY Faez (student ID to add)
 
 ## Start locally
 
@@ -128,21 +139,35 @@ API integration tests start an isolated MongoDB using `mongodb-memory-server` an
 
 ## Release and deployment checklist
 
-- Deploy the API and MongoDB Atlas with TLS; configure `MONGODB_URI`, distinct JWT secrets, `CORS_ORIGIN`, and `NODE_ENV=production` in the hosting provider's secret manager.
-- Build the production app with the deployed HTTPS URL: `flutter build apk --release --dart-define=API_URL=https://<your-api-host>`.
-- Install and demonstrate the release build on a real phone, as required by the course.
-- Push the repository to the group's Git host, add the instructor, use reviewed pull requests, and maintain the group's issue board and contribution history.
+- API service: `https://clubhub-api-5mi4.onrender.com`; health and public club directory returned HTTP 200 on 2026-11-29. Earlier requests briefly returned 503, so rehearse availability and a database-backed flow before the defense.
+- Release APK built with `--dart-define=API_URL=https://clubhub-api-5mi4.onrender.com` and installed/launched on a Xiaomi Android 16 phone. Artifact: `app/build/app/outputs/flutter-apk/app-release.apk`.
+- Web app deployed at `https://clubhub-mocha-chi.vercel.app`; Flutter app bundle and CORS preflight to the API were verified from this exact origin.
+- Synthetic president, treasurer and member accounts plus a demo club, announcements, poll/vote and dues ledger were seeded on 2026-11-29 and verified via API. Keep passwords private and out of Git.
+- Demo logins: president `clubhub-demo-president-2026112922124bfedf@example.test`; treasurer `clubhub-demo-treasurer-2026112922124bfedf@example.test`; member `clubhub-demo-member-2026112922124bfedf@example.test`. Passwords are shared privately and intentionally not included here.
+- Still required: publish Git tag/release `v1.0.0` with the APK attached, and record a demo video of at most three minutes.
+- Confirm instructor access to the GitHub repository, reviewed pull requests and issue-board/contribution history.
+- Complete the report and slides with team details and authentic screenshots before regenerating their PDFs.
 
-These hosting, group and real-device steps require accounts, credentials or hardware outside this source package; no secrets are included.
+Never put production secrets or real personal credentials in the repository or submission documents.
+
+## Known limitations
+
+- Render's free service may sleep after inactivity; a first request can be delayed or temporarily unavailable. Rehearse the deployed API shortly before the defense.
+- Dues are recorded and tracked by officers; the app does not process payments through a payment provider.
+- Push notifications are not implemented; advanced club search is the selected advanced feature.
+- Synthetic demo accounts use reserved `.test` addresses and do not receive email.
+- Release tag/asset and the short backup demo video are still pending.
 
 ### Render and MongoDB Atlas setup
 
-`render.yaml` defines the API Docker service and health check. After this project is
-available in a hosted Git repository, create a Render Blueprint from that repository.
-Create the Atlas database first, then configure `MONGODB_URI` and `CORS_ORIGIN` as
-private Render environment variables; the Blueprint generates distinct JWT secrets.
-Set `CORS_ORIGIN` to the exact deployed browser-app origin(s), comma-separated and
-without trailing slashes.
+`render.yaml` defines the API Docker service and health check. The deployed API is
+`https://clubhub-api-5mi4.onrender.com`; MongoDB Atlas is connected and the public
+club-directory endpoint returned data. The deployed web app is
+`https://clubhub-mocha-chi.vercel.app`. A production CORS preflight from that exact
+origin returned 204 with the matching allowed-origin header. Keep `MONGODB_URI`
+and JWT secrets in Render's private environment variables. `CORS_ORIGIN` should
+contain only the exact trusted browser origin(s), comma-separated and without
+trailing slashes.
 
 Restrict Atlas network access to the outbound addresses documented for the Render
 service/plan; do not use `0.0.0.0/0` for a production database. Proxy trust is

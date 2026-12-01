@@ -46,7 +46,24 @@ class _ClubsScreenState extends State<ClubsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ClubHub'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: Color(0xFF173F35),
+              child: Text(
+                'C',
+                style: TextStyle(
+                  color: Color(0xFFF5F2ED),
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            SizedBox(width: 10),
+            Text('ClubHub'),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Se déconnecter',

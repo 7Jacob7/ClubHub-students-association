@@ -1,8 +1,8 @@
 # ClubHub defense slides - working draft
 
 **T19 Advanced Mobile Development**<br>
-**Team:** [Complete names and student IDs]<br>
-**Status:** Draft - replace placeholders and rehearse using the deployed release.
+**Team:** KINI Jacob (BS00702), KANTAGBA Efraim, BATIONO Betranel, COULIBALY Faez<br>
+**Status:** Draft - add the Vercel URL, team details and authentic demo evidence.
 
 ## Slide 1 - ClubHub
 
@@ -36,7 +36,7 @@
 4. President approves and assigns roles.
 5. Members read updates, vote and view their dues.
 
-**Show:** [real Android device screen recording or screenshots]
+**Show:** [recorded Android 16 phone screen or screenshots from the final rehearsal]
 
 ## Slide 5 - Architecture
 
@@ -82,11 +82,13 @@ Express routes -> controllers -> services -> Mongoose -> MongoDB
 - API type check, tests and production build: passed locally
 - Flutter formatting, analysis and tests: passed locally
 - Windows and web builds: passed locally
-- Android release compilation: passed; the test APK used an invalid placeholder URL and was discarded
+- Android release APK: built with the deployed HTTPS API; installed and launched on Xiaomi Android 16
 - `npm audit`: no known vulnerabilities in the recorded run
 - Local health, directory, landing page, bundle and CORS smoke checks: passed
+- Production health and club directory: HTTP 200; Vercel CORS preflight: 204 (2026-11-29)
+- Vercel Flutter app bundle confirmed to contain the deployed Render API URL
 
-**Show:** [CI run and real-phone test evidence]
+**Show:** [CI run and real-phone feature-rehearsal evidence]
 
 ## Slide 10 - Demo
 
@@ -97,23 +99,29 @@ Express routes -> controllers -> services -> Mongoose -> MongoDB
 5. Vote as the approved member and show the result.
 6. Show the member's own dues view.
 
-**Demo accounts:** [seed and record safe credentials outside this source file]
+**Demo accounts:** president, treasurer and member are seeded for
+`ClubHub Demo 2026112922124bfedf`; credentials are shared privately and must not
+be added to the repository.
 
 ## Slide 11 - Release status
 
-- HTTPS API: [deployment URL]
-- Android APK/AAB: [release link]
-- Device test: phone reported available but not connected; [phone model, Android version, date and result]
-- Release tag: `v1.0.0` [link]
-- Web version: [optional deployed URL]
+- HTTPS API: https://clubhub-api-5mi4.onrender.com
+- Seeded demo club: `ClubHub Demo 2026112922124bfedf`
+- Android APK: installed and launched on Xiaomi 24115RA8EI / Android 16; [feature rehearsal evidence]
+- APK file: `app/build/app/outputs/flutter-apk/app-release.apk`
+- Release tag: `v1.0.0` [create GitHub release and attach APK]
+- Web version on Vercel: https://clubhub-mocha-chi.vercel.app [deployed app and API CORS verified]
 
 Do not present local builds as a production deployment.
 
 ## Slide 12 - Team and lessons
 
-- Member 1: [name, API + app contribution]
-- Member 2: [name, API + app contribution]
-- Member 3: [name, API + app contribution]
+- KINI Jacob (BS00702): [confirm actual API/app contribution]
+- KANTAGBA Efraim ([student ID]): [confirm actual API/app contribution]
+- BATIONO Betranel ([student ID]): [confirm actual API/app contribution]
+- COULIBALY Faez ([student ID]): [confirm actual API/app contribution]
+- Proposed full-stack work split is in `docs/design.md`; replace with verified work and PR evidence.
 - Lessons: enforce club scope on the server; model concurrency with indexes;
   separate app state from transport; test authorization across clubs.
+- AI tools: [briefly disclose actual use; see report]
 - Questions

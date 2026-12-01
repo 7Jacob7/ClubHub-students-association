@@ -75,6 +75,26 @@ class ClubDetailsRepositoryImpl implements ClubDetailsRepository {
   Future<void> vote(String clubId, String pollId, int optionIndex) =>
       _map(() => remote.vote(clubId, pollId, optionIndex));
 
+  @override
+  Future<void> leaveClub(String clubId) =>
+      _map(() => remote.leaveClub(clubId));
+
+  @override
+  Future<void> removeMember(String clubId, String membershipId) =>
+      _map(() => remote.removeMember(clubId, membershipId));
+
+  @override
+  Future<void> deleteAnnouncement(String clubId, String announcementId) =>
+      _map(() => remote.deleteAnnouncement(clubId, announcementId));
+
+  @override
+  Future<void> deletePoll(String clubId, String pollId) =>
+      _map(() => remote.deletePoll(clubId, pollId));
+
+  @override
+  Future<void> deleteDue(String clubId, String dueId) =>
+      _map(() => remote.deleteDue(clubId, dueId));
+
   Future<T> _map<T>(Future<T> Function() operation) async {
     try {
       return await operation();

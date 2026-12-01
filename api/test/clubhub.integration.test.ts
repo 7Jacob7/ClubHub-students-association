@@ -56,6 +56,17 @@ describe("ClubHub REST API", () => {
       })
       .expect(201);
     const clubA = clubAResponse.body.data._id as string;
+    const clubMembers = await request(app)
+      .get(`/api/v1/clubs/${clubA}/memberships`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .expect(200);
+    const presidentMembership = clubMembers.body.data.find(
+      (membership: { role: string }) => membership.role === "president",
+    );
+    await request(app)
+      .delete(`/api/v1/clubs/${clubA}/memberships/${presidentMembership._id}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .expect(409);
     const clubBResponse = await request(app)
       .post("/api/v1/clubs")
       .set("Authorization", `Bearer ${presidentB.token}`)
@@ -66,6 +77,12 @@ describe("ClubHub REST API", () => {
       })
       .expect(201);
     const clubB = clubBResponse.body.data._id as string;
+    for (const resource of ["announcements", "polls", "dues"]) {
+      await request(app)
+        .get(`/api/v1/clubs/${clubB}/${resource}`)
+        .set("Authorization", `Bearer ${visitor.token}`)
+        .expect(403);
+    }
 
     const directory = await request(app)
       .get("/api/v1/clubs?search=robotics&category=Technology&sort=name&page=1&limit=10")
@@ -78,11 +95,68 @@ describe("ClubHub REST API", () => {
       .set("Authorization", `Bearer ${member.token}`)
       .expect(201);
     const membershipId = joinRequest.body.data._id as string;
-    await request(app)
+    const approvedMember = await request(app)
       .patch(`/api/v1/clubs/${clubA}/memberships/${membershipId}`)
       .set("Authorization", `Bearer ${presidentA.token}`)
       .send({ status: "approved", role: "member", ignored: "dropped" })
       .expect(200);
+    expect(approvedMember.body.data.userId).toMatchObject({
+      name: "Member",
+      email: "member@example.test",
+    });
+
+    const treasurerOne = await createUser("Treasurer One", "treasurer-one@example.test");
+    const treasurerTwo = await createUser("Treasurer Two", "treasurer-two@example.test");
+    const treasurerThree = await createUser("Treasurer Three", "treasurer-three@example.test");
+    const treasurerMembershipIds: string[] = [];
+    for (const treasurer of [treasurerOne, treasurerTwo, treasurerThree]) {
+      const joined = await request(app)
+        .post(`/api/v1/clubs/${clubA}/memberships`)
+        .set("Authorization", `Bearer ${treasurer.token}`)
+        .expect(201);
+      treasurerMembershipIds.push(joined.body.data._id as string);
+    }
+    for (const resource of ["announcements", "polls", "dues"]) {
+      await request(app)
+        .get(`/api/v1/clubs/${clubA}/${resource}`)
+        .set("Authorization", `Bearer ${treasurerOne.token}`)
+        .expect(403);
+    }
+    await request(app)
+      .patch(`/api/v1/clubs/${clubA}/memberships/${treasurerMembershipIds[0]}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .send({ status: "approved", role: "treasurer" })
+      .expect(409);
+    await request(app)
+      .patch(`/api/v1/clubs/${clubA}/memberships/${treasurerMembershipIds[0]}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .send({ status: "approved" })
+      .expect(200);
+    await request(app)
+      .patch(`/api/v1/clubs/${clubA}/memberships/${treasurerMembershipIds[1]}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .send({ status: "approved" })
+      .expect(200);
+    await request(app)
+      .patch(`/api/v1/clubs/${clubA}/memberships/${treasurerMembershipIds[0]}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .send({ status: "approved", role: "treasurer" })
+      .expect(200);
+    await request(app)
+      .patch(`/api/v1/clubs/${clubA}/memberships/${treasurerMembershipIds[1]}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .send({ status: "approved", role: "treasurer" })
+      .expect(200);
+    await request(app)
+      .patch(`/api/v1/clubs/${clubA}/memberships/${treasurerMembershipIds[2]}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .send({ status: "approved" })
+      .expect(200);
+    await request(app)
+      .patch(`/api/v1/clubs/${clubA}/memberships/${treasurerMembershipIds[2]}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .send({ status: "approved", role: "treasurer" })
+      .expect(409);
 
     const announcement = await request(app)
       .post(`/api/v1/clubs/${clubA}/announcements`)
@@ -185,6 +259,27 @@ describe("ClubHub REST API", () => {
       .set("Authorization", `Bearer ${presidentB.token}`)
       .send({ status: "pending" })
       .expect(403);
+
+    await request(app)
+      .delete(`/api/v1/clubs/${clubA}/announcements/${announcement.body.data._id}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .expect(200);
+    await request(app)
+      .delete(`/api/v1/clubs/${clubA}/polls/${pollId}`)
+      .set("Authorization", `Bearer ${treasurerOne.token}`)
+      .expect(403);
+    await request(app)
+      .delete(`/api/v1/clubs/${clubA}/polls/${pollId}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .expect(200);
+    await request(app)
+      .delete(`/api/v1/clubs/${clubA}/dues/${dueId}`)
+      .set("Authorization", `Bearer ${presidentA.token}`)
+      .expect(200);
+    await request(app)
+      .delete(`/api/v1/clubs/${clubA}/memberships/me`)
+      .set("Authorization", `Bearer ${member.token}`)
+      .expect(200);
 
     const oldRefresh = presidentA.refreshToken;
     const rotated = await request(app)

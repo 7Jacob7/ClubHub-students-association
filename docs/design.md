@@ -28,11 +28,11 @@ an approved role.
 | US-03 | Must | As a student, I can create a club so that I can lead an association. | The creator receives an approved president membership; client-supplied ownership is ignored. |
 | US-04 | Must | As a student, I can request membership in a club. | Duplicate requests are rejected and a request starts in pending state. |
 | US-05 | Must | As a president, I can approve or reject requests and appoint a treasurer. | Only that club's president can change membership status or assign treasurer. |
-| US-06 | Must | As an officer, I can publish announcements. | Only a president or treasurer can publish; private announcements are visible only to approved members and administrators. |
-| US-07 | Must | As an officer, I can create a poll and an approved member can vote once. | Polls have a closing time; invalid options, closed polls and duplicate votes are rejected. |
-| US-08 | Must | As an officer, I can create dues and record payments. | Amounts use integer minor units; members see only their own payment and officers see their club ledger. |
+| US-06 | Must | As an officer, I can publish announcements. | Only a president or treasurer can publish; announcements are visible only to approved members, even in public clubs. |
+| US-07 | Must | As an officer, I can create a poll and an approved member can vote once. | Only approved members can view polls; polls have a closing time and reject invalid options, closed polls and duplicate votes. |
+| US-08 | Must | As an officer, I can create dues and record payments. | Only approved members can view dues; amounts use integer minor units, members see their own payment and officers see their club ledger. |
 | US-09 | Must | As a president, I can update my club details. | A president can update only the club with their approved president membership. |
-| US-10 | Must | As a member, I cannot access another club's protected resources. | Authorization is checked against an approved membership in the requested club on every protected operation. |
+| US-10 | Must | As a member, I cannot access another club's protected resources. | Authorization is checked against an approved membership in the requested club for announcements, polls, dues and other protected operations. |
 | US-11 | Should | As a returning student, I can see the cached directory while offline. | Cached data is shown before a network refresh; a network failure is surfaced without hiding cached results. |
 | US-12 | Should | As a student, I can search with a short delay while typing. | Search is debounced and only the latest query is sent. |
 | US-13 | Should | As a student, I receive clear loading, empty, validation and retry states. | Forms show server validation details; failed optimistic join or vote actions roll back. |
@@ -92,12 +92,12 @@ dropped.
 | `GET /clubs/:clubId/memberships/me` | Authenticated own membership | 200 | 400 invalid id |
 | `GET /clubs/:clubId/memberships` | President or treasurer of that club | 200 | 403 wrong role/club |
 | `PATCH /clubs/:clubId/memberships/:membershipId` | President of that club | 200 | 403 wrong role/club, 404 missing membership, 422 invalid fields |
-| `GET /clubs/:clubId/announcements` | Authenticated; approved member for private club | 200 | 403 private club, 404 missing club |
+| `GET /clubs/:clubId/announcements` | Approved member of that club | 200 | 403 not an approved member, 404 missing club |
 | `POST /clubs/:clubId/announcements` | President or treasurer of that club | 201 | 403 wrong role/club, 422 invalid fields |
-| `GET /clubs/:clubId/polls` | Authenticated | 200 | 400 invalid id/query |
+| `GET /clubs/:clubId/polls` | Approved member of that club | 200 | 403 not an approved member, 404 missing club |
 | `POST /clubs/:clubId/polls` | President or treasurer of that club | 201 | 403 wrong role/club, 422 invalid fields |
 | `POST /clubs/:clubId/polls/:pollId/votes` | Approved member of that club | 201 | 403 not a member, 409 closed/duplicate vote, 422 invalid option |
-| `GET /clubs/:clubId/dues` | Approved member (own payments) or club officer (ledger) | 200 | 403 unauthorized |
+| `GET /clubs/:clubId/dues` | Approved member (own payments) or club officer (ledger) | 200 | 403 not an approved member, 404 missing club |
 | `POST /clubs/:clubId/dues` | President or treasurer of that club | 201 | 403 wrong role/club, 422 invalid fields |
 | `PATCH /clubs/:clubId/dues/:dueId/payments/:userId` | President or treasurer of that club | 200 | 403 wrong role/club, 404 missing payment, 422 invalid fields |
 
@@ -107,8 +107,7 @@ dropped.
 |---|---:|---:|---:|---:|
 | Browse directory | Yes | Yes | Yes | Yes |
 | Create club / request membership | Signed-in student | No duplicate request | No duplicate request | No duplicate request |
-| Read public announcements | Signed in | Yes | Yes | Yes |
-| Read private announcements | No | Yes | Yes | Yes |
+| Read announcements and polls | No | Yes | Yes | Yes |
 | Vote | No | Once per poll | Once per poll | Once per poll |
 | Read personal dues | No | Own payment | Own payment | Own payment |
 | Read or update the club dues ledger | No | No | Own club | Own club |
@@ -116,7 +115,8 @@ dropped.
 | Review membership requests / edit club | No | No | No | Own club |
 
 Platform administrators are a trusted operational role and are not granted by
-public registration. A role in club A never grants access to club B.
+public registration. They do not bypass the approved-membership requirement for
+reading announcements, polls or dues. A role in club A never grants access to club B.
 
 ## 4. Flutter application
 
@@ -212,35 +212,37 @@ rules are enforced on the server, not trusted to the client.
 
 ### Team responsibilities
 
-The project book expects a team of 3–5 students, each contributing to both the API
-and app and explaining the full system at defence. Names, student IDs, role
-assignments, issue-board URL and individual contributions were not supplied with
-the project files and must be completed by the team; they are intentionally not
-invented here.
+The project book expects each member to contribute to both the API and app and to
+explain the full system at defence. The following is a proposed, balanced
+full-stack allocation for review, testing and presentation preparation. It is not
+evidence of work already completed; the team must update it to match actual
+contributions and link reviewed PRs/commits.
 
-| Suggested responsibility | Owner | Evidence to add |
-|---|---|---|
-| Team lead, planning and integration | To be completed by team | Issue board, milestone notes, integration PRs |
-| API, model and security | To be completed by team | API feature PRs and tests |
-| Flutter architecture and UX | To be completed by team | App feature PRs and BLoC tests |
+| Member | Student ID | Proposed API responsibility | Proposed Flutter responsibility | Evidence to add |
+|---|---|---|---|---|
+| KINI Jacob | BS00702 | Auth, session lifecycle and API integration | Registration, login, secure session and release coordination | Auth/API and app PRs; device test evidence |
+| KANTAGBA Efraim | To be confirmed | Clubs, directory/search and membership authorization | Club directory, search and join workflow | Club/membership tests and paired app/API PRs |
+| BATIONO Betranel | To be confirmed | Announcements, polls and vote integrity | Announcements, polls and voting UI/state | Poll/announcement tests and paired app/API PRs |
+| COULIBALY Faez | To be confirmed | Dues, payments and data integrity | Member/officer dues workflows | Dues tests, paired app/API PRs and rehearsal evidence |
 
-Responsibilities are coordination aids, not exclusive ownership; every member
-must contribute to both app and API.
+This division gives every member an API and Flutter area; it remains a proposal
+until each person confirms their actual work and evidence.
 
 ### Risks and release gates
 
 | Risk / gate | Current status | Action |
 |---|---|---|
-| API reachable over HTTPS with managed MongoDB | Not deployed | Choose hosting and MongoDB Atlas accounts; configure production secrets and CORS. |
-| Android release APK / app bundle | Not built | Accept Android SDK licenses, configure the production HTTPS API URL and build release. |
-| Real-phone installation and demo | Not verified; no phone is connected | Install and rehearse the release on a real device. |
-| Seeded demo data and role accounts | Not prepared | Seed isolated demo data after deployment; document safe test credentials. |
-| Hosted repository, reviews and issue board | Not present in the supplied directory | Create/use the group's Git host, invite the instructor and maintain PR/issue history. |
-| Final report, slides and demo video | Not present | Complete after team contributions, deployed URL and release evidence are known. |
+| API reachable over HTTPS with managed MongoDB | Health and public directory returned HTTP 200 on 2026-11-29; earlier requests briefly returned 503 | Rehearse database-backed multi-role workflows and check availability before defense. |
+| Android release APK / app bundle | Release APK built with deployed API URL | Publish Git tag/release `v1.0.0` and attach the APK. |
+| Real-phone installation and demo | APK installed and launched on Xiaomi Android 16 | Rehearse and capture the required multi-role workflow on the real device. |
+| Seeded demo data and role accounts | Synthetic president, treasurer and member plus club/records seeded on 2026-11-29 | Keep passwords private; rehearse the multi-role phone demo. |
+| Hosted repository, reviews and issue board | Code pushed to GitHub | Confirm instructor access and provide reviewed PR/issue-board evidence. |
+| Vercel web deployment | `https://clubhub-mocha-chi.vercel.app`; Flutter app and API URL verified | Rehearse the deployed app against production data. |
+| Final report, slides and demo video | Draft sources exist; final evidence pending | Complete team/contribution details and produce the report/slides PDFs and <=3-minute demo video. |
 
 ### Verification completed locally
 
 API type-check, integration tests and build pass. Flutter formatting, analysis and
 tests pass. The local Windows and web builds were generated. These checks do not
-replace the mandatory HTTPS deployment, Android release on a real phone, hosted
-repository history, seeded demo accounts or defence deliverables.
+replace hosted repository history, release tag, real-phone feature rehearsal or
+defence deliverables.

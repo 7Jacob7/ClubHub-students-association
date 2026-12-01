@@ -24,8 +24,7 @@ class ClubDetailScreen extends StatelessWidget {
     }
 
     return BlocProvider(
-      create: (_) =>
-          getClubDetailsCubit()..load(clubId, isPrivate: club!.isPrivate),
+      create: (_) => getClubDetailsCubit()..load(clubId),
       child: _ClubDetailView(club: club!),
     );
   }
@@ -59,10 +58,7 @@ class _ClubDetailView extends StatelessWidget {
             if (state.error != null && !state.membershipLoaded) {
               return _LoadError(
                 message: state.error!,
-                onRetry: () => context.read<ClubDetailsCubit>().load(
-                  club.id,
-                  isPrivate: club.isPrivate,
-                ),
+                onRetry: () => context.read<ClubDetailsCubit>().load(club.id),
               );
             }
             return Column(
@@ -75,10 +71,8 @@ class _ClubDetailView extends StatelessWidget {
                     content: Text(state.actionError!),
                     actions: [
                       TextButton(
-                        onPressed: () => context.read<ClubDetailsCubit>().load(
-                          club.id,
-                          isPrivate: club.isPrivate,
-                        ),
+                        onPressed: () =>
+                            context.read<ClubDetailsCubit>().load(club.id),
                         child: const Text('Actualiser'),
                       ),
                     ],
@@ -88,23 +82,36 @@ class _ClubDetailView extends StatelessWidget {
                     children: [
                       _AnnouncementList(
                         items: state.announcements,
-                        hidden: club.isPrivate && !state.approvedMember,
+                        hidden: !state.approvedMember,
+                        canDelete: state.isPresident,
+                        onDelete: (announcementId) => context
+                            .read<ClubDetailsCubit>()
+                            .deleteAnnouncement(club.id, announcementId),
                       ),
                       _PollList(
                         polls: state.polls,
+                        hidden: !state.approvedMember,
                         canVote: state.approvedMember,
                         pending: state.actionPending,
+                        canDelete: state.isPresident,
                         onVote: (pollId, optionIndex) => context
                             .read<ClubDetailsCubit>()
                             .vote(club.id, pollId, optionIndex),
+                        onDelete: (pollId) => context
+                            .read<ClubDetailsCubit>()
+                            .deletePoll(club.id, pollId),
                       ),
                       _DuesList(
                         dues: state.dues,
                         hidden: !state.approvedMember,
                         canManage: state.canManage,
+                        canDelete: state.isPresident,
                         onUpdatePayment: (dueId, userId, status) => context
                             .read<ClubDetailsCubit>()
                             .updatePayment(club.id, dueId, userId, status),
+                        onDelete: (dueId) => context
+                            .read<ClubDetailsCubit>()
+                            .deleteDue(club.id, dueId),
                       ),
                     ],
                   ),
@@ -172,6 +179,16 @@ class _ClubHeader extends StatelessWidget {
             ] else if (membership?.status == 'rejected') ...[
               const SizedBox(height: 12),
               const Chip(label: Text('Demande refusée')),
+            ] else if (membership?.approved == true &&
+                membership?.role != 'president') ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: state.actionPending
+                    ? null
+                    : () => context.read<ClubDetailsCubit>().leaveClub(club.id),
+                icon: const Icon(Icons.exit_to_app),
+                label: const Text('Quitter le club'),
+              ),
             ],
           ],
         ),
@@ -224,7 +241,10 @@ class _ManagementActions extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => _showMembers(context, club),
             icon: const Icon(Icons.group_outlined),
-            label: Text('Membres (${state.members.length})'),
+            label: Text(
+              'Membres (${state.approvedMemberCount})'
+              '${state.pendingRequestCount == 0 ? '' : ' · ${state.pendingRequestCount} en attente'}',
+            ),
           ),
       ],
     ),
@@ -448,10 +468,21 @@ class _MembersSheet extends StatelessWidget {
         builder: (context, scrollController) => Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Membres',
-                style: Theme.of(context).textTheme.titleLarge,
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Membres',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                    label: const Text('Terminé'),
+                  ),
+                ],
               ),
             ),
             if (state.actionError != null)
@@ -489,22 +520,6 @@ class _MembersSheet extends StatelessWidget {
                                 icon: const Icon(Icons.check),
                               ),
                               IconButton(
-                                tooltip: 'Accepter comme trésorier',
-                                onPressed: state.actionPending
-                                    ? null
-                                    : () => context
-                                          .read<ClubDetailsCubit>()
-                                          .updateMembership(
-                                            club.id,
-                                            member.id,
-                                            'approved',
-                                            role: 'treasurer',
-                                          ),
-                                icon: const Icon(
-                                  Icons.account_balance_wallet_outlined,
-                                ),
-                              ),
-                              IconButton(
                                 tooltip: 'Refuser',
                                 onPressed: state.actionPending
                                     ? null
@@ -519,7 +534,59 @@ class _MembersSheet extends StatelessWidget {
                               ),
                             ],
                           )
-                        : Chip(label: Text(member.role)),
+                        : Wrap(
+                            spacing: 4,
+                            children: [
+                              Chip(label: Text(member.role)),
+                              if (member.role == 'treasurer')
+                                IconButton(
+                                  tooltip: 'Retirer le rôle de trésorier',
+                                  onPressed: state.actionPending
+                                      ? null
+                                      : () => context
+                                            .read<ClubDetailsCubit>()
+                                            .updateMembership(
+                                              club.id,
+                                              member.id,
+                                              'approved',
+                                              role: 'member',
+                                            ),
+                                  icon: const Icon(
+                                    Icons.account_balance_wallet_outlined,
+                                  ),
+                                )
+                              else if (member.role == 'member' &&
+                                  state.treasurerCount < 2)
+                                IconButton(
+                                  tooltip: 'Nommer trésorier',
+                                  onPressed: state.actionPending
+                                      ? null
+                                      : () => context
+                                            .read<ClubDetailsCubit>()
+                                            .updateMembership(
+                                              club.id,
+                                              member.id,
+                                              'approved',
+                                              role: 'treasurer',
+                                            ),
+                                  icon: const Icon(
+                                    Icons.account_balance_wallet,
+                                  ),
+                                ),
+                              if (member.role != 'president')
+                                IconButton(
+                                  tooltip: 'Supprimer ce membre',
+                                  onPressed: state.actionPending
+                                      ? null
+                                      : () => context
+                                            .read<ClubDetailsCubit>()
+                                            .removeMember(club.id, member.id),
+                                  icon: const Icon(
+                                    Icons.person_remove_outlined,
+                                  ),
+                                ),
+                            ],
+                          ),
                   );
                 },
               ),
@@ -532,10 +599,17 @@ class _MembersSheet extends StatelessWidget {
 }
 
 class _AnnouncementList extends StatelessWidget {
-  const _AnnouncementList({required this.items, required this.hidden});
+  const _AnnouncementList({
+    required this.items,
+    required this.hidden,
+    required this.canDelete,
+    required this.onDelete,
+  });
 
   final List<ClubAnnouncement> items;
   final bool hidden;
+  final bool canDelete;
+  final void Function(String announcementId) onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -543,7 +617,7 @@ class _AnnouncementList extends StatelessWidget {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text('Rejoignez le club pour consulter ses annonces privées.'),
+          child: Text('Rejoignez le club pour consulter ses annonces.'),
         ),
       );
     }
@@ -566,6 +640,15 @@ class _AnnouncementList extends StatelessWidget {
                   item.title,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
+                if (canDelete)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      tooltip: 'Supprimer l’annonce',
+                      onPressed: () => onDelete(item.id),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 Text(item.body),
                 const SizedBox(height: 8),
@@ -586,18 +669,29 @@ class _AnnouncementList extends StatelessWidget {
 class _PollList extends StatelessWidget {
   const _PollList({
     required this.polls,
+    required this.hidden,
     required this.canVote,
     required this.pending,
+    required this.canDelete,
     required this.onVote,
+    required this.onDelete,
   });
 
   final List<ClubPoll> polls;
+  final bool hidden;
   final bool canVote;
   final bool pending;
+  final bool canDelete;
   final void Function(String pollId, int optionIndex) onVote;
+  final void Function(String pollId) onDelete;
 
   @override
   Widget build(BuildContext context) {
+    if (hidden) {
+      return const _EmptyState(
+        'Rejoignez le club pour consulter ses sondages.',
+      );
+    }
     if (polls.isEmpty) {
       return const _EmptyState('Aucun sondage pour le moment.');
     }
@@ -609,7 +703,9 @@ class _PollList extends StatelessWidget {
         poll: polls[index],
         canVote: canVote,
         pending: pending,
+        canDelete: canDelete,
         onVote: (option) => onVote(polls[index].id, option),
+        onDelete: () => onDelete(polls[index].id),
       ),
     );
   }
@@ -620,13 +716,17 @@ class _PollCard extends StatefulWidget {
     required this.poll,
     required this.canVote,
     required this.pending,
+    required this.canDelete,
     required this.onVote,
+    required this.onDelete,
   });
 
   final ClubPoll poll;
   final bool canVote;
   final bool pending;
+  final bool canDelete;
   final ValueChanged<int> onVote;
+  final VoidCallback onDelete;
 
   @override
   State<_PollCard> createState() => _PollCardState();
@@ -649,6 +749,15 @@ class _PollCardState extends State<_PollCard> {
               widget.poll.question,
               style: Theme.of(context).textTheme.titleMedium,
             ),
+            if (widget.canDelete)
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: 'Supprimer le sondage',
+                  onPressed: widget.pending ? null : widget.onDelete,
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ),
             for (var index = 0; index < widget.poll.options.length; index++)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -692,14 +801,18 @@ class _DuesList extends StatelessWidget {
     required this.dues,
     required this.hidden,
     required this.canManage,
+    required this.canDelete,
     required this.onUpdatePayment,
+    required this.onDelete,
   });
 
   final List<ClubDue> dues;
   final bool hidden;
   final bool canManage;
+  final bool canDelete;
   final void Function(String dueId, String userId, String status)
   onUpdatePayment;
+  final void Function(String dueId) onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -728,6 +841,13 @@ class _DuesList extends StatelessWidget {
                   subtitle: Text(
                     '$amount • échéance ${MaterialLocalizations.of(context).formatMediumDate(due.dueDate.toLocal())}',
                   ),
+                  trailing: canDelete
+                      ? IconButton(
+                          tooltip: 'Supprimer la cotisation',
+                          onPressed: () => onDelete(due.id),
+                          icon: const Icon(Icons.delete_outline),
+                        )
+                      : null,
                 ),
                 for (final payment in due.payments)
                   ListTile(

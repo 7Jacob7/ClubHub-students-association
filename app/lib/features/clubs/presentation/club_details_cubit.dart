@@ -35,6 +35,16 @@ class ClubDetailsState {
   bool get approvedMember => membership?.approved ?? false;
   bool get canManage =>
       membership?.role == 'president' || membership?.role == 'treasurer';
+  bool get isPresident => membership?.role == 'president';
+  int get treasurerCount => members
+      .where(
+        (member) => member.status == 'approved' && member.role == 'treasurer',
+      )
+      .length;
+  int get approvedMemberCount =>
+      members.where((member) => member.status == 'approved').length;
+  int get pendingRequestCount =>
+      members.where((member) => member.status == 'pending').length;
 
   ClubDetailsState copyWith({
     bool? loading,
@@ -73,20 +83,21 @@ class ClubDetailsCubit extends Cubit<ClubDetailsState> {
 
   final ClubDetailsRepository repository;
 
-  Future<void> load(String clubId, {required bool isPrivate}) async {
+  Future<void> load(String clubId) async {
     emit(const ClubDetailsState(loading: true));
     try {
       final membership = await repository.myMembership(clubId);
-      final canReadAnnouncements =
-          !isPrivate || (membership?.approved ?? false);
+      final approvedMember = membership?.approved ?? false;
       final canManage =
           membership?.role == 'president' || membership?.role == 'treasurer';
       final results = await Future.wait<Object>([
-        canReadAnnouncements
+        approvedMember
             ? repository.announcements(clubId)
             : Future.value(const <ClubAnnouncement>[]),
-        repository.polls(clubId),
-        membership?.approved ?? false
+        approvedMember
+            ? repository.polls(clubId)
+            : Future.value(const <ClubPoll>[]),
+        approvedMember
             ? repository.dues(clubId)
             : Future.value(const <ClubDue>[]),
         canManage
@@ -154,6 +165,11 @@ class ClubDetailsCubit extends Cubit<ClubDetailsState> {
           actionPending: false,
         ),
       );
+      try {
+        emit(state.copyWith(dues: await repository.dues(clubId)));
+      } on ApiFailure catch (failure) {
+        emit(state.copyWith(actionError: failure.message));
+      }
     } on ApiFailure catch (failure) {
       emit(
         state.copyWith(
@@ -330,6 +346,71 @@ class ClubDetailsCubit extends Cubit<ClubDetailsState> {
           actionError: failure.message,
         ),
       );
+    }
+  }
+
+  Future<void> leaveClub(String clubId) async {
+    emit(state.copyWith(actionPending: true, clearActionError: true));
+    try {
+      await repository.leaveClub(clubId);
+      emit(
+        state.copyWith(
+          actionPending: false,
+          clearMembership: true,
+          members: const [],
+          actionSucceeded: true,
+        ),
+      );
+    } on ApiFailure catch (failure) {
+      emit(state.copyWith(actionPending: false, actionError: failure.message));
+    }
+  }
+
+  Future<void> removeMember(String clubId, String membershipId) async {
+    await _reloadAfterAction(
+      () => repository.removeMember(clubId, membershipId),
+      clubId,
+    );
+  }
+
+  Future<void> deleteAnnouncement(String clubId, String announcementId) async {
+    await _reloadAfterAction(
+      () => repository.deleteAnnouncement(clubId, announcementId),
+      clubId,
+    );
+  }
+
+  Future<void> deletePoll(String clubId, String pollId) async {
+    await _reloadAfterAction(
+      () => repository.deletePoll(clubId, pollId),
+      clubId,
+    );
+  }
+
+  Future<void> deleteDue(String clubId, String dueId) async {
+    await _reloadAfterAction(() => repository.deleteDue(clubId, dueId), clubId);
+  }
+
+  Future<void> _reloadAfterAction(
+    Future<void> Function() action,
+    String clubId,
+  ) async {
+    emit(state.copyWith(actionPending: true, clearActionError: true));
+    try {
+      await action();
+      emit(
+        state.copyWith(
+          members: state.membership?.role == 'president'
+              ? await repository.memberships(clubId)
+              : state.members,
+          announcements: await repository.announcements(clubId),
+          polls: await repository.polls(clubId),
+          dues: await repository.dues(clubId),
+          actionPending: false,
+        ),
+      );
+    } on ApiFailure catch (failure) {
+      emit(state.copyWith(actionPending: false, actionError: failure.message));
     }
   }
 }

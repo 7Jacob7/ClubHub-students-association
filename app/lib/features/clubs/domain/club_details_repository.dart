@@ -191,4 +191,9 @@ abstract class ClubDetailsRepository {
     String status,
   );
   Future<void> vote(String clubId, String pollId, int optionIndex);
+  Future<void> leaveClub(String clubId);
+  Future<void> removeMember(String clubId, String membershipId);
+  Future<void> deleteAnnouncement(String clubId, String announcementId);
+  Future<void> deletePoll(String clubId, String pollId);
+  Future<void> deleteDue(String clubId, String dueId);
 }
