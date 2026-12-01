@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   api:
@@ -39,3 +40,18 @@ jobs:
         working-directory: app
       - run: flutter test
         working-directory: app
+
+  deploy-api:
+    name: Deploy API to Render
+    needs: [api, app]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - name: Trigger Render deployment
+        if: ${{ env.RENDER_DEPLOY_HOOK != '' }}
+        run: curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK" --output /dev/null
+      - name: Skip deployment until the hook is configured
+        if: ${{ env.RENDER_DEPLOY_HOOK == '' }}
+        run: echo "::warning::Add RENDER_DEPLOY_HOOK as a GitHub Actions secret to enable Render deployments."

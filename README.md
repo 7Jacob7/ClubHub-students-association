@@ -169,6 +169,13 @@ and JWT secrets in Render's private environment variables. `CORS_ORIGIN` should
 contain only the exact trusted browser origin(s), comma-separated and without
 trailing slashes.
 
+For CI-gated API deployments, create a deploy hook in the Render service settings
+and save its URL as the GitHub Actions repository secret `RENDER_DEPLOY_HOOK`.
+The `ClubHub CI` workflow triggers it only after the API and app checks pass on
+`main`. Until the secret is configured, the workflow reports that deployment was
+skipped. After adding it, run `ClubHub CI` manually on `main` to deploy the
+current commit. Never commit or paste the hook URL into chat.
+
 Restrict Atlas network access to the outbound addresses documented for the Render
 service/plan; do not use `0.0.0.0/0` for a production database. Proxy trust is
 intentionally unset until Render's ingress source ranges have been verified.
