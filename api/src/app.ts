@@ -14,6 +14,7 @@ app.use(cors({
     const allowedOrigins = new Set([
       "https://clubhub-mocha-chi.vercel.app",
       "https://web-rose-six-qseen3wojz.vercel.app",
+      "https://clubhubt19.vercel.app",
       ...(config.corsOrigin
         ? config.corsOrigin.split(",").map(value => value.trim())
         : []),

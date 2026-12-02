@@ -141,7 +141,7 @@ API integration tests start an isolated MongoDB using `mongodb-memory-server` an
 
 - API service: `https://clubhub-api-5mi4.onrender.com`; health and public club directory returned HTTP 200 on 2026-11-29. Earlier requests briefly returned 503, so rehearse availability and a database-backed flow before the defense.
 - Release APK built with `--dart-define=API_URL=https://clubhub-api-5mi4.onrender.com` and installed/launched on a Xiaomi Android 16 phone. Artifact: `app/build/app/outputs/flutter-apk/app-release.apk`.
-- Web app deployed at `https://clubhub-mocha-chi.vercel.app`; Flutter app bundle and CORS preflight to the API were verified from this exact origin.
+- Web app deployed at `https://clubhubt19.vercel.app/app/`; Flutter app bundle and CORS preflight to the API were verified from this production origin.
 - Synthetic president, treasurer and member accounts plus a demo club, announcements, poll/vote and dues ledger were seeded on 2026-11-29 and verified via API. Keep passwords private and out of Git.
 - Demo logins: president `clubhub-demo-president-2026112922124bfedf@example.test`; treasurer `clubhub-demo-treasurer-2026112922124bfedf@example.test`; member `clubhub-demo-member-2026112922124bfedf@example.test`. Passwords are shared privately and intentionally not included here.
 - Still required: publish Git tag/release `v1.0.0` with the APK attached, and record a demo video of at most three minutes.
@@ -152,7 +152,7 @@ Never put production secrets or real personal credentials in the repository or s
 
 ## Known limitations
 
-- Render's free service may sleep after inactivity; a first request can be delayed or temporarily unavailable. Rehearse the deployed API shortly before the defense.
+- Render's free service may sleep after inactivity; the Flutter client allows up to 90 seconds for a response so the service can wake, but a first request can still be delayed or temporarily unavailable. Rehearse the deployed API shortly before the defense.
 - Dues are recorded and tracked by officers; the app does not process payments through a payment provider.
 - Push notifications are not implemented; advanced club search is the selected advanced feature.
 - Synthetic demo accounts use reserved `.test` addresses and do not receive email.
@@ -163,8 +163,8 @@ Never put production secrets or real personal credentials in the repository or s
 `render.yaml` defines the API Docker service and health check. The deployed API is
 `https://clubhub-api-5mi4.onrender.com`; MongoDB Atlas is connected and the public
 club-directory endpoint returned data. The deployed web app is
-`https://clubhub-mocha-chi.vercel.app`. A production CORS preflight from that exact
-origin returned 204 with the matching allowed-origin header. Keep `MONGODB_URI`
+`https://clubhubt19.vercel.app/app/`. A production CORS preflight from that exact
+origin must return 204 with the matching allowed-origin header. Keep `MONGODB_URI`
 and JWT secrets in Render's private environment variables. `CORS_ORIGIN` should
 contain only the exact trusted browser origin(s), comma-separated and without
 trailing slashes.
